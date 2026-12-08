@@ -1,0 +1,2265 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="やさいそだて＆スープ" />
+  <title>おっきくなあれ！やさいそだて＆ほん格スープづくり</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #dff6ff;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Maru Gothic ProN", "Yu Rounded", "M PLUS Rounded 1c", "Noto Sans JP", sans-serif;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: linear-gradient(180deg, #b8ecff 0%, #e9fbff 58%, #cbe896 58%, #9fd164 100%);
+      padding-top: env(safe-area-inset-top);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    /* 上部バー */
+    .top-bar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.94);
+      border: 3px solid #67c23a;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: clamp(12px, 3.2vw, 15px);
+      font-weight: 800;
+      color: #2f5d1e;
+      box-shadow: 0 3px 0 rgba(76, 138, 42, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.95);
+      border: 3px solid #ffa940;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: clamp(12px, 3.1vw, 15px);
+      font-weight: 800;
+      color: #8c4a00;
+      box-shadow: 0 3px 0 rgba(217, 119, 6, 0.25);
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .icon-btn.cook-btn {
+      background: linear-gradient(180deg, #fff3bf 0%, #ffd43b 100%);
+      border-color: #f08c00;
+      color: #5c3c00;
+    }
+
+    .icon-btn.help-btn {
+      background: linear-gradient(180deg, #e7f5ff 0%, #a5d8ff 100%);
+      border-color: #228be6;
+      color: #1864ab;
+      box-shadow: 0 3px 0 rgba(24, 100, 171, 0.25);
+    }
+
+    .icon-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* メッセージバナー */
+    .message-area {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 0 10px;
+      pointer-events: none;
+    }
+
+    .message-bubble {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.96);
+      border: 4px solid #ff922b;
+      border-radius: 26px;
+      padding: 7px 18px;
+      font-size: clamp(15px, 4.1vw, 22px);
+      font-weight: 900;
+      color: #4a2c0a;
+      box-shadow: 0 4px 0 rgba(232, 119, 14, 0.22);
+    }
+
+    /* キャンバス領域 */
+    .stage-area {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+    }
+
+    #garden-canvas, #cook-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* モーダル共通 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(20, 35, 45, 0.58);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      height: 86vh;
+      height: 86dvh;
+      background: #fffdf7;
+      border: 4px solid #67c23a;
+      border-radius: 28px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-card.help-card {
+      border-color: #339af0;
+      height: auto;
+      max-height: 88vh;
+      max-height: 88dvh;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #2f5d1e;
+    }
+
+    .help-title {
+      color: #1864ab;
+    }
+
+    .close-btn {
+      background: #ff6b6b;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #c92a2a;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 2px;
+    }
+
+    .tab-btn {
+      border: 2px solid #a9e34b;
+      background: #f4fce3;
+      color: #2f5d1e;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #67c23a;
+      color: #fff;
+      border-color: #529b2e;
+    }
+
+    .help-tabs .tab-btn {
+      border-color: #74c0fc;
+      background: #e7f5ff;
+      color: #1864ab;
+    }
+
+    .help-tabs .tab-btn.active {
+      background: #228be6;
+      color: #fff;
+      border-color: #1971c2;
+    }
+
+    .zukan-grid {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-right: 2px;
+    }
+
+    .zukan-item {
+      background: #f4fce3;
+      border: 2px solid #a9e34b;
+      border-radius: 16px;
+      padding: 8px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .zukan-item.locked {
+      background: #f1f3f5;
+      border-color: #dee2e6;
+      opacity: 0.72;
+    }
+
+    .zukan-num {
+      font-size: 11px;
+      font-weight: 800;
+      color: #868e96;
+    }
+
+    .zukan-icon {
+      font-size: 32px;
+      line-height: 1.2;
+      margin: 2px 0;
+    }
+
+    .zukan-name {
+      font-size: 12px;
+      font-weight: 800;
+      color: #333;
+      line-height: 1.25;
+    }
+
+    .zukan-count {
+      font-size: 11px;
+      font-weight: 700;
+      color: #5c940d;
+      margin-top: 2px;
+    }
+
+    /* ヘルプ本文 */
+    .help-body {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 2px;
+    }
+
+    .help-step {
+      background: #f8fbff;
+      border: 2px solid #d0ebff;
+      border-radius: 18px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .help-step-ico {
+      font-size: 28px;
+      line-height: 1.1;
+      flex: 0 0 auto;
+      margin-top: 1px;
+    }
+
+    .help-step-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #1864ab;
+      margin-bottom: 2px;
+    }
+
+    .help-step-desc {
+      font-size: 13px;
+      font-weight: 700;
+      color: #343a40;
+      line-height: 1.45;
+    }
+
+    .help-note {
+      background: #fff9db;
+      border: 2px solid #ffe066;
+      border-radius: 16px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #664d03;
+      line-height: 1.45;
+    }
+
+    /* お料理モード全画面オーバーレイ */
+    #cook-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #fff4e6 0%, #ffe8cc 55%, #f3d9fa 100%);
+      padding-top: env(safe-area-inset-top);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    .cook-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cook-topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cook-title-badge {
+      background: #fff;
+      border: 3px solid #f76707;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: clamp(13px, 3.5vw, 17px);
+      font-weight: 900;
+      color: #8c2d04;
+      box-shadow: 0 3px 0 rgba(247, 103, 7, 0.25);
+    }
+
+    .cook-msg-area {
+      text-align: center;
+      padding: 0 10px;
+      pointer-events: none;
+    }
+
+    .cook-msg-bubble {
+      display: inline-block;
+      background: #ffffff;
+      border: 4px solid #f06595;
+      border-radius: 26px;
+      padding: 7px 18px;
+      font-size: clamp(15px, 4.1vw, 22px);
+      font-weight: 900;
+      color: #5f1836;
+      box-shadow: 0 4px 0 rgba(240, 101, 149, 0.25);
+    }
+
+    /* 食材選択トレイ（お料理ステップ0用） */
+    .ingredient-tray {
+      background: rgba(255, 255, 255, 0.92);
+      border-top: 3px solid #ffc078;
+      padding: 10px 10px max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tray-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      font-size: 14px;
+      font-weight: 900;
+      color: #5c3c00;
+    }
+
+    .start-cut-btn {
+      background: linear-gradient(180deg, #ff922b 0%, #f76707 100%);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #d9480f;
+    }
+
+    .start-cut-btn:disabled {
+      opacity: 0.45;
+      box-shadow: none;
+    }
+
+    .ingredient-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+    }
+
+    .ing-chip {
+      flex: 0 0 auto;
+      min-width: 76px;
+      background: #fff9db;
+      border: 3px solid #fcc419;
+      border-radius: 18px;
+      padding: 6px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .ing-chip.disabled-chip {
+      background: #f1f3f5;
+      border-color: #dee2e6;
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .ing-chip:not(.disabled-chip):active {
+      transform: scale(0.95);
+    }
+
+    .ing-chip .ico {
+      font-size: 30px;
+      line-height: 1.1;
+    }
+
+    .ing-chip .nm {
+      font-size: 11px;
+      font-weight: 800;
+      color: #4a2c0a;
+      margin-top: 2px;
+    }
+
+    .ing-chip .cnt {
+      font-size: 11px;
+      font-weight: 900;
+      color: #e67700;
+    }
+
+    .ing-chip.disabled-chip .cnt {
+      color: #868e96;
+    }
+
+    /* 味の評価結果カード */
+    .result-card {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(25, 18, 12, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .result-box {
+      width: 100%;
+      max-width: 420px;
+      background: #fffdf9;
+      border: 5px solid #fcc419;
+      border-radius: 32px;
+      padding: 20px 18px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .result-stars {
+      font-size: 34px;
+      letter-spacing: 4px;
+    }
+
+    .result-soup-name {
+      font-size: 22px;
+      font-weight: 900;
+      color: #d9480f;
+    }
+
+    .result-comment {
+      background: #fff4e6;
+      border-radius: 18px;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #4a2c0a;
+      line-height: 1.45;
+    }
+
+    .result-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .res-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 10px;
+      font-size: 15px;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .res-btn.again {
+      background: #f76707;
+      box-shadow: 0 4px 0 #d9480f;
+    }
+
+    .res-btn.garden {
+      background: #40c057;
+      box-shadow: 0 4px 0 #2b8a3e;
+    }
+  </style>
+</head>
+<body>
+  <!-- 畑（育成）画面 -->
+  <div id="game-wrap">
+    <div class="top-bar">
+      <div class="badge">
+        <span>📖</span>
+        <span id="zukan-progress">ずかん：0 / 50</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn cook-btn" id="open-cook-btn" type="button">🍲 お料理する</button>
+        <button class="icon-btn" id="zukan-btn" type="button">📖 ずかん</button>
+        <button class="icon-btn help-btn" id="open-help-btn" type="button">❓ ヘルプ</button>
+        <button class="icon-btn" id="sound-btn" type="button">🔊 おと</button>
+      </div>
+    </div>
+
+    <div class="message-area">
+      <div class="message-bubble" id="message-text">たねのふくろを つちの上で フリフリしよう！</div>
+    </div>
+
+    <div class="stage-area">
+      <canvas id="garden-canvas"></canvas>
+    </div>
+  </div>
+
+  <!-- 50種類ずかんモーダル -->
+  <div class="modal-backdrop hidden" id="zukan-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-zukan-title">📖 50しゅるい ずかん（0/50）</div>
+        <button class="close-btn" id="close-zukan-btn" type="button">とじる</button>
+      </div>
+      <div class="filter-tabs" id="filter-tabs">
+        <button class="tab-btn active" data-cat="all" type="button">ぜんぶ (50)</button>
+        <button class="tab-btn" data-cat="veggie" type="button">やさい (18)</button>
+        <button class="tab-btn" data-cat="fruit" type="button">くだもの (16)</button>
+        <button class="tab-btn" data-cat="flower" type="button">お花・き (16)</button>
+      </div>
+      <div class="zukan-grid" id="zukan-list"></div>
+    </div>
+  </div>
+
+  <!-- ヘルプモーダル -->
+  <div class="modal-backdrop hidden" id="help-modal">
+    <div class="modal-card help-card">
+      <div class="modal-header">
+        <div class="modal-title help-title">❓ あそびかた ヘルプ</div>
+        <button class="close-btn" id="close-help-btn" type="button">とじる</button>
+      </div>
+      <div class="filter-tabs help-tabs" id="help-tabs">
+        <button class="tab-btn active" data-help="garden" type="button">🌱 はたけ（そだてる）</button>
+        <button class="tab-btn" data-help="cook" type="button">🍲 お料理（スープ）</button>
+        <button class="tab-btn" data-help="zukan" type="button">📖 ずかん・ほぞん</button>
+      </div>
+      <div class="help-body" id="help-content"></div>
+    </div>
+  </div>
+
+  <!-- お料理（本格スープづくり）モード -->
+  <div id="cook-overlay" class="hidden">
+    <div class="cook-topbar">
+      <div class="cook-title-badge" id="cook-step-badge">🍲 スープづくり</div>
+      <div class="cook-topbar-actions">
+        <button class="icon-btn help-btn" id="cook-help-btn" type="button">❓ ヘルプ</button>
+        <button class="close-btn" id="close-cook-btn" type="button">はたけへもどる</button>
+      </div>
+    </div>
+
+    <div class="cook-msg-area">
+      <div class="cook-msg-bubble" id="cook-msg-text">すきな しょくざいを 3つ えらぼう！</div>
+    </div>
+
+    <div class="stage-area">
+      <canvas id="cook-canvas"></canvas>
+    </div>
+
+    <!-- 食材選択トレイ（お料理ステップ0用） -->
+    <div class="ingredient-tray" id="ingredient-tray">
+      <div class="tray-header">
+        <span id="selected-count-label">えらんだしょくざい：0 / 3こ</span>
+        <button class="start-cut-btn" id="start-cut-btn" type="button" disabled>まな板へすすむ！</button>
+      </div>
+      <div class="ingredient-scroll" id="ingredient-scroll"></div>
+    </div>
+  </div>
+
+  <!-- 味の評価モーダル -->
+  <div class="result-card hidden" id="cook-result-modal">
+    <div class="result-box">
+      <div style="font-size:58px; line-height:1.1;" id="result-soup-icon">🍲</div>
+      <div class="result-stars" id="result-stars">⭐⭐⭐⭐⭐</div>
+      <div class="result-soup-name" id="result-soup-name">にじいろやさいスープ</div>
+      <div class="result-comment" id="result-comment">
+        とまと と にんじん が とろとろで ほっぺがおちそう！
+      </div>
+      <div class="result-actions">
+        <button class="res-btn again" id="cook-again-btn" type="button">もういっかい作る</button>
+        <button class="res-btn garden" id="back-garden-btn" type="button">はたけへもどる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // 50種類の植物データ（flavor: 味評価用パラメータ）
+      const PLANTS = [
+        // やさい (18種)
+        { id: 1,  cat: "veggie", name: "とまと", icon: "🍅", color: "#fa5252", leaf: "#40c057", sweet: 2, umami: 4, aroma: 2, soupHue: "#ff6b6b" },
+        { id: 2,  cat: "veggie", name: "にんじん", icon: "🥕", color: "#fd7e14", leaf: "#51cf66", sweet: 4, umami: 2, aroma: 2, soupHue: "#ffa94d" },
+        { id: 3,  cat: "veggie", name: "とうもろこし", icon: "🌽", color: "#fcc419", leaf: "#40c057", sweet: 5, umami: 3, aroma: 3, soupHue: "#ffe066" },
+        { id: 4,  cat: "veggie", name: "かぼちゃ", icon: "🎃", color: "#f59f00", leaf: "#2f9e44", sweet: 5, umami: 3, aroma: 2, soupHue: "#fcc419" },
+        { id: 5,  cat: "veggie", name: "なす", icon: "🍆", color: "#7950f2", leaf: "#37b24d", sweet: 2, umami: 3, aroma: 2, soupHue: "#b197fc" },
+        { id: 6,  cat: "veggie", name: "きゅうり", icon: "🥒", color: "#51cf66", leaf: "#2b8a3e", sweet: 1, umami: 1, aroma: 3, soupHue: "#8ce99a" },
+        { id: 7,  cat: "veggie", name: "ぶろっこりー", icon: "🥦", color: "#2f9e44", leaf: "#40c057", sweet: 2, umami: 3, aroma: 3, soupHue: "#69db7c" },
+        { id: 8,  cat: "veggie", name: "きゃべつ", icon: "🥬", color: "#8ce99a", leaf: "#37b24d", sweet: 4, umami: 3, aroma: 2, soupHue: "#b2f2bb" },
+        { id: 9,  cat: "veggie", name: "じゃがいも", icon: "🥔", color: "#d99b52", leaf: "#51cf66", sweet: 3, umami: 4, aroma: 2, soupHue: "#fff3bf" },
+        { id: 10, cat: "veggie", name: "さつまいも", icon: "🍠", color: "#c2255c", leaf: "#40c057", sweet: 5, umami: 2, aroma: 3, soupHue: "#ffd8a8" },
+        { id: 11, cat: "veggie", name: "ぴーまん", icon: "🫑", color: "#37b24d", leaf: "#2b8a3e", sweet: 1, umami: 2, aroma: 4, soupHue: "#8ce99a" },
+        { id: 12, cat: "veggie", name: "あかぱぷりか", icon: "🌶️", color: "#f03e3e", leaf: "#40c057", sweet: 3, umami: 2, aroma: 4, soupHue: "#ff8787" },
+        { id: 13, cat: "veggie", name: "たまねぎ", icon: "🧅", color: "#e599f7", leaf: "#51cf66", sweet: 4, umami: 5, aroma: 3, soupHue: "#ffe8cc" },
+        { id: 14, cat: "veggie", name: "にんにく", icon: "🧄", color: "#f8f9fa", leaf: "#69db7c", sweet: 1, umami: 5, aroma: 5, soupHue: "#fff9db" },
+        { id: 15, cat: "veggie", name: "きのこ", icon: "🍄", color: "#ff6b6b", leaf: "#51cf66", sweet: 1, umami: 5, aroma: 5, soupHue: "#e9d8a6" },
+        { id: 16, cat: "veggie", name: "おまめ", icon: "🫛", color: "#69db7c", leaf: "#2f9e44", sweet: 3, umami: 3, aroma: 2, soupHue: "#94d82d" },
+        { id: 17, cat: "veggie", name: "あぼかど", icon: "🥑", color: "#5c940d", leaf: "#37b24d", sweet: 2, umami: 4, aroma: 2, soupHue: "#a9e34b" },
+        { id: 18, cat: "veggie", name: "くり", icon: "🌰", color: "#8c4a00", leaf: "#40c057", sweet: 4, umami: 3, aroma: 3, soupHue: "#e6ccb2" },
+
+        // くだもの (16種)
+        { id: 19, cat: "fruit", name: "いちご", icon: "🍓", color: "#f03e3e", leaf: "#69db7c", sweet: 5, umami: 1, aroma: 5, soupHue: "#ff8787" },
+        { id: 20, cat: "fruit", name: "りんご", icon: "🍎", color: "#fa5252", leaf: "#40c057", sweet: 5, umami: 2, aroma: 4, soupHue: "#ffc9c9" },
+        { id: 21, cat: "fruit", name: "あおりんご", icon: "🍏", color: "#82c91e", leaf: "#37b24d", sweet: 4, umami: 2, aroma: 4, soupHue: "#d8f5a2" },
+        { id: 22, cat: "fruit", name: "ばなな", icon: "🍌", color: "#ffe066", leaf: "#51cf66", sweet: 5, umami: 2, aroma: 4, soupHue: "#fff3bf" },
+        { id: 23, cat: "fruit", name: "ぶどう", icon: "🍇", color: "#845ef7", leaf: "#40c057", sweet: 5, umami: 1, aroma: 4, soupHue: "#d0bfff" },
+        { id: 24, cat: "fruit", name: "すいか", icon: "🍉", color: "#40c057", leaf: "#2b8a3e", sweet: 4, umami: 1, aroma: 3, soupHue: "#ffa8a8" },
+        { id: 25, cat: "fruit", name: "もも", icon: "🍑", color: "#ff8787", leaf: "#51cf66", sweet: 5, umami: 1, aroma: 5, soupHue: "#ffd8a8" },
+        { id: 26, cat: "fruit", name: "さくらんぼ", icon: "🍒", color: "#e03131", leaf: "#40c057", sweet: 4, umami: 1, aroma: 4, soupHue: "#ffa8a8" },
+        { id: 27, cat: "fruit", name: "ぱいなっぷる", icon: "🍍", color: "#fcc419", leaf: "#2f9e44", sweet: 5, umami: 2, aroma: 5, soupHue: "#ffe066" },
+        { id: 28, cat: "fruit", name: "みかん", icon: "🍊", color: "#ff922b", leaf: "#40c057", sweet: 4, umami: 1, aroma: 5, soupHue: "#ffc078" },
+        { id: 29, cat: "fruit", name: "れもん", icon: "🍋", color: "#fff3bf", leaf: "#51cf66", sweet: 1, umami: 1, aroma: 5, soupHue: "#fff9db" },
+        { id: 30, cat: "fruit", name: "めろん", icon: "🍈", color: "#94d82d", leaf: "#37b24d", sweet: 5, umami: 2, aroma: 5, soupHue: "#d8f5a2" },
+        { id: 31, cat: "fruit", name: "きうい", icon: "🥝", color: "#74b816", leaf: "#40c057", sweet: 3, umami: 1, aroma: 4, soupHue: "#c0eb75" },
+        { id: 32, cat: "fruit", name: "まんごー", icon: "🥭", color: "#ffa94d", leaf: "#37b24d", sweet: 5, umami: 2, aroma: 5, soupHue: "#ffd8a8" },
+        { id: 33, cat: "fruit", name: "ぶるーべりー", icon: "🫐", color: "#4c6ef5", leaf: "#40c057", sweet: 4, umami: 1, aroma: 4, soupHue: "#bac8ff" },
+        { id: 34, cat: "fruit", name: "ようなし", icon: "🍐", color: "#a9e34b", leaf: "#40c057", sweet: 4, umami: 1, aroma: 4, soupHue: "#e9fac8" },
+
+        // お花・木 (16種)
+        { id: 35, cat: "flower", name: "ひまわり", icon: "🌻", color: "#fcc419", leaf: "#37b24d", sweet: 2, umami: 2, aroma: 4, soupHue: "#ffe066" },
+        { id: 36, cat: "flower", name: "ちゅーりっぷ", icon: "🌷", color: "#f783ac", leaf: "#40c057", sweet: 2, umami: 1, aroma: 4, soupHue: "#fcc2d7" },
+        { id: 37, cat: "flower", name: "ばら", icon: "🌹", color: "#f03e3e", leaf: "#2b8a3e", sweet: 2, umami: 1, aroma: 5, soupHue: "#ffa8a8" },
+        { id: 38, cat: "flower", name: "はいびすかす", icon: "🌺", color: "#ff6b6b", leaf: "#37b24d", sweet: 2, umami: 1, aroma: 5, soupHue: "#ffc9c9" },
+        { id: 39, cat: "flower", name: "さくら", icon: "🌸", color: "#faa2c1", leaf: "#51cf66", sweet: 3, umami: 1, aroma: 5, soupHue: "#ffdeeb" },
+        { id: 40, cat: "flower", name: "しろいおはな", icon: "🌼", color: "#fff9db", leaf: "#40c057", sweet: 2, umami: 2, aroma: 4, soupHue: "#fff9db" },
+        { id: 41, cat: "flower", name: "はすのはな", icon: "🪷", color: "#f8bbd0", leaf: "#37b24d", sweet: 2, umami: 2, aroma: 4, soupHue: "#f8bbd0" },
+        { id: 42, cat: "flower", name: "あじさい", icon: "🪻", color: "#9775fa", leaf: "#40c057", sweet: 1, umami: 1, aroma: 4, soupHue: "#d0bfff" },
+        { id: 43, cat: "flower", name: "くろーばー", icon: "🍀", color: "#51cf66", leaf: "#2f9e44", sweet: 2, umami: 2, aroma: 4, soupHue: "#b2f2bb" },
+        { id: 44, cat: "flower", name: "はなたば", icon: "💐", color: "#ff8787", leaf: "#40c057", sweet: 3, umami: 1, aroma: 5, soupHue: "#ffc9c9" },
+        { id: 45, cat: "flower", name: "たんぽぽ", icon: "🌾", color: "#ffe066", leaf: "#51cf66", sweet: 2, umami: 2, aroma: 3, soupHue: "#fff3bf" },
+        { id: 46, cat: "flower", name: "おおきなき", icon: "🌳", color: "#40c057", leaf: "#2b8a3e", sweet: 2, umami: 3, aroma: 4, soupHue: "#b2f2bb" },
+        { id: 47, cat: "flower", name: "もみのき", icon: "🌲", color: "#2f9e44", leaf: "#1c7ed6", sweet: 1, umami: 2, aroma: 5, soupHue: "#96f2d7" },
+        { id: 48, cat: "flower", name: "やしのき", icon: "🌴", color: "#51cf66", leaf: "#37b24d", sweet: 4, umami: 2, aroma: 4, soupHue: "#fff3bf" },
+        { id: 49, cat: "flower", name: "さぼてん", icon: "🌵", color: "#69db7c", leaf: "#2f9e44", sweet: 2, umami: 2, aroma: 3, soupHue: "#c0eb75" },
+        { id: 50, cat: "flower", name: "おほしさま", icon: "🌟", color: "#ffd43b", leaf: "#40c057", sweet: 5, umami: 5, aroma: 5, soupHue: "#ffe066" }
+      ];
+
+      // 永続保存キー（v2: 収穫した野菜と個数の保持に対応）
+      const STORAGE_KEY_STOCK = "veggie_flower_stock_50_v2";
+      const STORAGE_KEY_GARDEN = "veggie_flower_garden_state_v2";
+
+      // 畑側の状態
+      const state = {
+        stage: 0,
+        progress: 0,
+        currentPlant: null,
+        recentIds: [],
+        stock: {},
+        zukanTotal: {},
+        soundOn: true,
+        currentFilter: "all",
+        currentHelpTab: "garden",
+        draggingTool: false,
+        toolPos: { x: 0, y: 0 },
+        lastToolPos: { x: 0, y: 0 },
+        harvestPullOffset: { x: 0, y: 0 },
+        bounceTimer: 0,
+        sfxCooldown: 0,
+        particles: [],
+        clouds: [
+          { x: 0.16, y: 0.13, r: 28, speed: 0.007 },
+          { x: 0.62, y: 0.21, r: 34, speed: 0.005 },
+          { x: 0.88, y: 0.10, r: 22, speed: 0.009 }
+        ],
+        butterflies: [
+          { x: 0.18, y: 0.42, phase: 0, color: "#ffd43b" },
+          { x: 0.82, y: 0.36, phase: 2.1, color: "#ffa8a8" }
+        ]
+      };
+
+      // お料理モード状態
+      const cook = {
+        active: false,
+        step: 0,
+        selected: [],
+        cutIndex: 0,
+        cutProgress: 0,
+        potAdded: [false, false, false],
+        draggingIngIdx: -1,
+        dragPos: { x: 0, y: 0 },
+        stovePower: 0,
+        stirProgress: 0,
+        ladlePos: { x: 0, y: 0 },
+        draggingLadle: false,
+        lastAngle: null,
+        serveProgress: 0,
+        ladleHasSoup: false,
+        particles: [],
+        knifeBounce: 0,
+        soupColor: "#ffa94d"
+      };
+
+      // 初期化：stock と zukanTotal を読み込み
+      PLANTS.forEach(p => {
+        state.stock[p.id] = 0;
+        state.zukanTotal[p.id] = 0;
+      });
+
+      try {
+        const savedStock = JSON.parse(localStorage.getItem(STORAGE_KEY_STOCK) || "{}");
+        const legacyV1 = JSON.parse(localStorage.getItem("veggie_flower_zukan_50_v1") || "{}");
+
+        PLANTS.forEach(p => {
+          const zVal = Number(savedStock.zukanTotal?.[p.id] ?? legacyV1[p.id] ?? 0) || 0;
+          const sVal = Number(savedStock.stock?.[p.id] ?? legacyV1[p.id] ?? 0) || 0;
+          state.zukanTotal[p.id] = zVal;
+          state.stock[p.id] = sVal;
+        });
+      } catch (_) {}
+
+      function saveInventory() {
+        try {
+          localStorage.setItem(STORAGE_KEY_STOCK, JSON.stringify({
+            stock: state.stock,
+            zukanTotal: state.zukanTotal
+          }));
+        } catch (_) {}
+      }
+
+      function saveGardenState() {
+        try {
+          localStorage.setItem(STORAGE_KEY_GARDEN, JSON.stringify({
+            stage: state.stage === 4 ? 0 : state.stage,
+            progress: state.stage === 4 ? 0 : state.progress,
+            currentPlantId: state.currentPlant ? state.currentPlant.id : null
+          }));
+        } catch (_) {}
+      }
+
+      // DOM取得
+      const canvas = document.getElementById("garden-canvas");
+      const ctx = canvas.getContext("2d");
+      const cookCanvas = document.getElementById("cook-canvas");
+      const cctx = cookCanvas.getContext("2d");
+
+      const messageEl = document.getElementById("message-text");
+      const zukanProgressEl = document.getElementById("zukan-progress");
+      const zukanBtn = document.getElementById("zukan-btn");
+      const openHelpBtn = document.getElementById("open-help-btn");
+      const cookHelpBtn = document.getElementById("cook-help-btn");
+      const soundBtn = document.getElementById("sound-btn");
+
+      const zukanModal = document.getElementById("zukan-modal");
+      const modalZukanTitleEl = document.getElementById("modal-zukan-title");
+      const closeZukanBtn = document.getElementById("close-zukan-btn");
+      const zukanListEl = document.getElementById("zukan-list");
+      const filterTabsEl = document.getElementById("filter-tabs");
+
+      const helpModal = document.getElementById("help-modal");
+      const closeHelpBtn = document.getElementById("close-help-btn");
+      const helpTabsEl = document.getElementById("help-tabs");
+      const helpContentEl = document.getElementById("help-content");
+
+      const openCookBtn = document.getElementById("open-cook-btn");
+      const cookOverlay = document.getElementById("cook-overlay");
+      const closeCookBtn = document.getElementById("close-cook-btn");
+      const cookStepBadgeEl = document.getElementById("cook-step-badge");
+      const cookMsgTextEl = document.getElementById("cook-msg-text");
+      const ingredientTrayEl = document.getElementById("ingredient-tray");
+      const ingredientScrollEl = document.getElementById("ingredient-scroll");
+      const selectedCountLabelEl = document.getElementById("selected-count-label");
+      const startCutBtn = document.getElementById("start-cut-btn");
+
+      const cookResultModal = document.getElementById("cook-result-modal");
+      const resultSoupIconEl = document.getElementById("result-soup-icon");
+      const resultStarsEl = document.getElementById("result-stars");
+      const resultSoupNameEl = document.getElementById("result-soup-name");
+      const resultCommentEl = document.getElementById("result-comment");
+      const cookAgainBtn = document.getElementById("cook-again-btn");
+      const backGardenBtn = document.getElementById("back-garden-btn");
+
+      // Web Audio API (iOS Safari対応)
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!state.soundOn) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration, type = "sine", delay = 0, gainPeak = 0.12) {
+        const ctxAudio = ensureAudio();
+        if (!ctxAudio) return;
+        const now = ctxAudio.currentTime + delay;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.03);
+      }
+
+      function sfxTick(stage) {
+        if (state.sfxCooldown > 0) return;
+        state.sfxCooldown = 10;
+        if (stage === 0) playTone(440 + Math.random() * 140, 0.08, "triangle", 0, 0.11);
+        else if (stage === 1) playTone(580 + Math.random() * 200, 0.09, "sine", 0, 0.1);
+        else playTone(660 + Math.random() * 180, 0.1, "triangle", 0, 0.1);
+      }
+
+      function sfxChop() {
+        playTone(260, 0.06, "square", 0, 0.11);
+        playTone(520, 0.05, "triangle", 0.02, 0.09);
+      }
+
+      function sfxPlop() {
+        playTone(320, 0.08, "sine", 0, 0.14);
+        playTone(480, 0.12, "sine", 0.05, 0.14);
+      }
+
+      function sfxIgnite() {
+        playTone(220, 0.14, "sawtooth", 0, 0.1);
+        playTone(440, 0.16, "triangle", 0.07, 0.14);
+        playTone(660, 0.22, "triangle", 0.14, 0.15);
+      }
+
+      function sfxStepComplete() {
+        playTone(523.25, 0.11, "triangle", 0, 0.15);
+        playTone(659.25, 0.11, "triangle", 0.08, 0.15);
+        playTone(783.99, 0.2, "triangle", 0.16, 0.16);
+      }
+
+      function sfxHarvestFanfare() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+          playTone(n, 0.2, "triangle", i * 0.09, 0.16);
+        });
+      }
+
+      function sfxBoing() {
+        playTone(330, 0.09, "sine", 0, 0.13);
+        playTone(494, 0.13, "sine", 0.06, 0.13);
+      }
+
+      function spawnParticlesList(list, x, y, items, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+          const speed = 1.8 + Math.random() * 3.8;
+          const item = items[i % items.length];
+          list.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.0,
+            gravity: 0.14,
+            life: 1,
+            decay: 0.018 + Math.random() * 0.012,
+            size: 16 + Math.random() * 14,
+            item
+          });
+        }
+      }
+
+      // ================= ヘルプ機能 =================
+      const HELP_DATA = {
+        garden: {
+          steps: [
+            { ico: "🌱", title: "1. たねをまく", desc: "下の「たね」ボタンをつかんで、つちの上で左右にフリフリすると芽が出るよ。" },
+            { ico: "🚿", title: "2. おみずをあげる", desc: "「おみず」をつかんで植物のあたりに動かすと、ぐんぐん背が伸びるよ。" },
+            { ico: "☀️", title: "3. おひさまでポカポカ", desc: "右上のおひさまをつかんで植物の近くへ持っていくと、おおきな実や花がなるよ。" },
+            { ico: "⬆️", title: "4. ひっぱってしゅうかく", desc: "できあがったら、実やお花をつかんで上にひっぱると収穫！ずかんと手持ちに増えるよ。" }
+          ],
+          note: "💡 ヒント：育っている植物をタップすると、ぴょこんと跳ねてリアクションするよ！"
+        },
+        cook: {
+          steps: [
+            { ico: "🧺", title: "1. しょくざいを3つえらぶ", desc: "収穫して「てもち」にある食材から3つ選んで「まな板へすすむ！」を押そう（選んだ3つは手持ちから減るよ）。" },
+            { ico: "🔪", title: "2. まな板でトントン切る", desc: "まな板の上をタップし続けると、3つの食材を順番に切れるよ。" },
+            { ico: "🍲", title: "3. おなべに入れる＆火をつける", desc: "切った具材をおなべまでドラッグして入れ、つぎは下のつまみをぐるっと回して火をつけよう。" },
+            { ico: "🥄", title: "4. まぜて、うつわへよそう", desc: "おたまをぐるぐる回して混ぜたら、スープをすくって下のうつわへ運ぶと完成＆味の評価が出るよ！" }
+          ],
+          note: "💡 ヒント：選ぶ組み合わせ（野菜・くだもの・お花・あまみ・うまみ）によって、スープの名前やコメントが変わるよ！"
+        },
+        zukan: {
+          steps: [
+            { ico: "📖", title: "ぜんぶで50しゅるい", desc: "やさい18種・くだもの16種・お花・き16種の全50種類を集めよう。" },
+            { ico: "📦", title: "「てもち」と「計（るいけい）」", desc: "「てもち」はお料理で使える個数、「計」はこれまでに収穫した累計数だよ。" },
+            { ico: "💾", title: "じどうほぞん", desc: "収穫した数や育ちぐあいはブラウザに自動保存されるので、あとから開いても続きから遊べるよ。" }
+          ],
+          note: "💡 注意：Safariのプライベートブラウズやサイトデータの消去を行うと、保存されたデータも消えることがあるよ。"
+        }
+      };
+
+      function renderHelp() {
+        const data = HELP_DATA[state.currentHelpTab] || HELP_DATA.garden;
+        helpContentEl.innerHTML = "";
+
+        data.steps.forEach(s => {
+          const row = document.createElement("div");
+          row.className = "help-step";
+          row.innerHTML = `
+            <div class="help-step-ico">${s.ico}</div>
+            <div>
+              <div class="help-step-title">${s.title}</div>
+              <div class="help-step-desc">${s.desc}</div>
+            </div>
+          `;
+          helpContentEl.appendChild(row);
+        });
+
+        const noteEl = document.createElement("div");
+        noteEl.className = "help-note";
+        noteEl.textContent = data.note;
+        helpContentEl.appendChild(noteEl);
+      }
+
+      function openHelp(tabName) {
+        state.currentHelpTab = tabName || (cook.active ? "cook" : "garden");
+        helpTabsEl.querySelectorAll(".tab-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.help === state.currentHelpTab);
+        });
+        renderHelp();
+        helpModal.classList.remove("hidden");
+      }
+
+      // ================= 畑（育成）モードロジック =================
+      function pickNextPlant() {
+        const uncollected = PLANTS.filter(p => (state.zukanTotal[p.id] || 0) === 0);
+        let pool = uncollected.length > 0 && Math.random() < 0.72 ? uncollected : PLANTS;
+        const filtered = pool.filter(p => !state.recentIds.includes(p.id));
+        if (filtered.length > 0) pool = filtered;
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        state.recentIds.push(chosen.id);
+        if (state.recentIds.length > 8) state.recentIds.shift();
+        return chosen;
+      }
+
+      function getLayout() {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        return {
+          w,
+          h,
+          cx: w * 0.5,
+          groundY: h * 0.74,
+          toolHomeX: w * 0.5,
+          toolHomeY: h * 0.88,
+          sunHomeX: w * 0.82,
+          sunHomeY: h * 0.17
+        };
+      }
+
+      function resetToolPosition() {
+        const L = getLayout();
+        if (state.stage === 2) {
+          state.toolPos.x = L.sunHomeX;
+          state.toolPos.y = L.sunHomeY;
+        } else {
+          state.toolPos.x = L.toolHomeX;
+          state.toolPos.y = L.toolHomeY;
+        }
+        state.lastToolPos.x = state.toolPos.x;
+        state.lastToolPos.y = state.toolPos.y;
+        state.harvestPullOffset = { x: 0, y: 0 };
+      }
+
+      function getUnlockedCount() {
+        return PLANTS.filter(p => (state.zukanTotal[p.id] || 0) > 0).length;
+      }
+
+      function syncUI() {
+        const unlocked = getUnlockedCount();
+        zukanProgressEl.textContent = `ずかん：${unlocked} / ${PLANTS.length}`;
+        soundBtn.textContent = state.soundOn ? "🔊 おと" : "🔇 なし";
+
+        if (state.stage === 0) {
+          messageEl.textContent = "たねのふくろを つちの上で フリフリしよう！";
+        } else if (state.stage === 1) {
+          messageEl.textContent = "じょうろを もって おみずを たっぷりかけよう！";
+        } else if (state.stage === 2) {
+          messageEl.textContent = "おひさまを ちかくに つれてきて ポカポカしよう！";
+        } else if (state.stage === 3 && state.currentPlant) {
+          messageEl.textContent = `${state.currentPlant.name} ができた！ひっぱって しゅうかく！`;
+        }
+      }
+
+      function startNewCycle() {
+        state.stage = 0;
+        state.progress = 0;
+        state.currentPlant = pickNextPlant();
+        state.draggingTool = false;
+        resetToolPosition();
+        saveGardenState();
+        syncUI();
+      }
+
+      function restoreGardenState() {
+        try {
+          const savedG = JSON.parse(localStorage.getItem(STORAGE_KEY_GARDEN) || "null");
+          if (savedG && savedG.currentPlantId) {
+            const found = PLANTS.find(p => p.id === savedG.currentPlantId);
+            if (found) {
+              state.currentPlant = found;
+              state.stage = Number(savedG.stage) || 0;
+              state.progress = Number(savedG.progress) || 0;
+              resetToolPosition();
+              syncUI();
+              return;
+            }
+          }
+        } catch (_) {}
+        startNewCycle();
+      }
+
+      function isNearActiveObject(px, py) {
+        const L = getLayout();
+        if (state.stage === 3) {
+          const targetY = L.groundY - 105 + state.harvestPullOffset.y;
+          const targetX = L.cx + state.harvestPullOffset.x;
+          return Math.hypot(px - targetX, py - targetY) < 95;
+        }
+        return Math.hypot(px - state.toolPos.x, py - state.toolPos.y) < 88;
+      }
+
+      function handleGardenDown(e) {
+        if (cook.active) return;
+        ensureAudio();
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        if (isNearActiveObject(px, py)) {
+          state.draggingTool = true;
+          state.lastToolPos = { x: px, y: py };
+          if (state.stage !== 3) {
+            state.toolPos = { x: px, y: py };
+          }
+          sfxBoing();
+        } else {
+          const L = getLayout();
+          if (Math.hypot(px - L.cx, py - (L.groundY - 55)) < 120) {
+            state.bounceTimer = 22;
+            sfxBoing();
+            const icon = state.stage >= 1 && state.currentPlant ? state.currentPlant.icon : "🌱";
+            spawnParticlesList(state.particles, px, py, [icon, "✨", "💖"], 6);
+          }
+        }
+      }
+
+      function handleGardenMove(e) {
+        if (cook.active || !state.draggingTool) return;
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const L = getLayout();
+
+        const moveDist = Math.hypot(px - state.lastToolPos.x, py - state.lastToolPos.y);
+        state.lastToolPos = { x: px, y: py };
+
+        if (state.stage === 3) {
+          state.harvestPullOffset.x = (px - L.cx) * 0.65;
+          state.harvestPullOffset.y = Math.min(20, (py - (L.groundY - 105)) * 0.75);
+          const pullAmount = Math.hypot(state.harvestPullOffset.x, Math.min(0, state.harvestPullOffset.y));
+          state.progress = Math.min(100, (pullAmount / 115) * 100);
+          if (state.progress >= 100) completeHarvest();
+          return;
+        }
+
+        state.toolPos.x = px;
+        state.toolPos.y = py;
+
+        if (state.stage === 0) {
+          const distToSoil = Math.hypot(px - L.cx, py - (L.groundY - 25));
+          if (distToSoil < 135 && moveDist > 1.5) {
+            state.progress = Math.min(100, state.progress + Math.min(moveDist * 0.16, 2.2));
+            sfxTick(0);
+            if (Math.random() < 0.35) spawnParticlesList(state.particles, px, py + 24, ["🌱", "✨", "#a9e34b"], 2);
+            if (state.progress >= 100) {
+              state.stage = 1;
+              state.progress = 0;
+              state.draggingTool = false;
+              state.bounceTimer = 34;
+              sfxStepComplete();
+              spawnParticlesList(state.particles, L.cx, L.groundY - 25, ["🌱", "✨", "#8ce99a"], 16);
+              resetToolPosition();
+              saveGardenState();
+              syncUI();
+            }
+          }
+        } else if (state.stage === 1) {
+          const distToSprout = Math.hypot(px - L.cx, py - (L.groundY - 115));
+          if (distToSprout < 145) {
+            const gain = 0.55 + Math.min(moveDist * 0.08, 1.1);
+            state.progress = Math.min(100, state.progress + gain);
+            sfxTick(1);
+            if (Math.random() < 0.55) spawnParticlesList(state.particles, px - 22, py + 24, ["💧", "💦", "#74c0fc"], 2);
+            if (state.progress >= 100) {
+              state.stage = 2;
+              state.progress = 0;
+              state.draggingTool = false;
+              state.bounceTimer = 38;
+              sfxStepComplete();
+              spawnParticlesList(state.particles, L.cx, L.groundY - 60, ["💧", "✨", "#74c0fc"], 18);
+              resetToolPosition();
+              saveGardenState();
+              syncUI();
+            }
+          }
+        } else if (state.stage === 2) {
+          const distToBud = Math.hypot(px - L.cx, py - (L.groundY - 125));
+          if (distToBud < 165) {
+            const gain = 0.6 + Math.min(moveDist * 0.06, 0.9);
+            state.progress = Math.min(100, state.progress + gain);
+            sfxTick(2);
+            if (Math.random() < 0.45) spawnParticlesList(state.particles, L.cx + (Math.random() - 0.5) * 60, L.groundY - 85, ["✨", "🌟", "#ffe066"], 2);
+            if (state.progress >= 100) {
+              state.stage = 3;
+              state.progress = 0;
+              state.draggingTool = false;
+              state.bounceTimer = 46;
+              sfxStepComplete();
+              spawnParticlesList(state.particles, L.cx, L.groundY - 105, ["☀️", "✨", "🌟", "#ffe066"], 24);
+              resetToolPosition();
+              saveGardenState();
+              syncUI();
+            }
+          }
+        }
+      }
+
+      function handleGardenUp() {
+        if (!state.draggingTool) return;
+        state.draggingTool = false;
+        if (state.stage === 3 && state.progress < 100) {
+          state.progress = 0;
+          state.harvestPullOffset = { x: 0, y: 0 };
+        } else if (state.stage !== 3) {
+          resetToolPosition();
+        }
+      }
+
+      function completeHarvest() {
+        const finished = state.currentPlant;
+        state.draggingTool = false;
+        const wasNew = (state.zukanTotal[finished.id] || 0) === 0;
+
+        state.zukanTotal[finished.id] = (state.zukanTotal[finished.id] || 0) + 1;
+        state.stock[finished.id] = (state.stock[finished.id] || 0) + 1;
+        saveInventory();
+
+        const L = getLayout();
+        sfxHarvestFanfare();
+        spawnParticlesList(state.particles, L.cx, L.groundY - 110, [finished.icon, "🎉", "✨", "💖"], 28);
+
+        state.stage = 4;
+        syncUI();
+        const nowStock = state.stock[finished.id];
+        messageEl.textContent = wasNew
+          ? `✨新はっけん！『${finished.name}』(てもち${nowStock}こ)✨`
+          : `『${finished.name}』しゅうかく！(てもち${nowStock}こ)`;
+
+        setTimeout(() => {
+          startNewCycle();
+        }, 1600);
+      }
+
+      // ================= お料理（本格スープづくり）モード =================
+      function getRemainingStock(plantId) {
+        const baseStock = Number(state.stock[plantId] || 0);
+        const alreadyPickedInSession = cook.selected.filter(p => p.id === plantId).length;
+        return Math.max(0, baseStock - alreadyPickedInSession);
+      }
+
+      function renderIngredientTray() {
+        ingredientScrollEl.innerHTML = "";
+        const sorted = [...PLANTS].sort((a, b) => {
+          const sa = state.stock[a.id] || 0;
+          const sb = state.stock[b.id] || 0;
+          if (sa > 0 && sb === 0) return -1;
+          if (sa === 0 && sb > 0) return 1;
+          if (sb !== sa) return sb - sa;
+          return a.id - b.id;
+        });
+
+        sorted.forEach(p => {
+          const rem = getRemainingStock(p.id);
+          const chip = document.createElement("div");
+          chip.className = `ing-chip ${rem <= 0 ? "disabled-chip" : ""}`;
+          chip.innerHTML = `
+            <div class="ico">${p.icon}</div>
+            <div class="nm">${p.name}</div>
+            <div class="cnt">${rem > 0 ? `のこり ${rem}こ` : "0こ"}</div>
+          `;
+          chip.addEventListener("click", () => {
+            if (cook.step !== 0 || cook.selected.length >= 3 || rem <= 0) return;
+            ensureAudio();
+            sfxPlop();
+            cook.selected.push(p);
+            const cw = cookCanvas.clientWidth;
+            const ch = cookCanvas.clientHeight;
+            spawnParticlesList(cook.particles, cw * 0.5, ch * 0.45, [p.icon, "✨"], 8);
+            renderIngredientTray();
+            updateCookUI();
+          });
+          ingredientScrollEl.appendChild(chip);
+        });
+      }
+
+      function resetCookingSession() {
+        cook.step = 0;
+        cook.selected = [];
+        cook.cutIndex = 0;
+        cook.cutProgress = 0;
+        cook.potAdded = [false, false, false];
+        cook.draggingIngIdx = -1;
+        cook.stovePower = 0;
+        cook.stirProgress = 0;
+        cook.draggingLadle = false;
+        cook.lastAngle = null;
+        cook.serveProgress = 0;
+        cook.ladleHasSoup = false;
+        cook.particles = [];
+        cook.soupColor = "#ffa94d";
+        cookResultModal.classList.add("hidden");
+        renderIngredientTray();
+        updateCookUI();
+      }
+
+      function updateCookUI() {
+        const totalStockCount = PLANTS.reduce((acc, p) => acc + (state.stock[p.id] || 0), 0);
+        selectedCountLabelEl.textContent = `えらんだしょくざい：${cook.selected.length} / 3こ（てもち計${totalStockCount}こ）`;
+        startCutBtn.disabled = cook.selected.length < 3;
+
+        if (cook.step === 0) {
+          ingredientTrayEl.classList.remove("hidden");
+          cookStepBadgeEl.textContent = "① しょくざいえらび";
+          if (totalStockCount < 3) {
+            cookMsgTextEl.textContent = "はたけで やさいを 3こ以上 しゅうかくしよう！";
+          } else if (cook.selected.length < 3) {
+            cookMsgTextEl.textContent = `しゅうかくした やさいを あと ${3 - cook.selected.length}つ えらぼう！`;
+          } else {
+            cookMsgTextEl.textContent = "3つえらべたね！「まな板へすすむ！」をおそう！";
+          }
+        } else {
+          ingredientTrayEl.classList.add("hidden");
+          if (cook.step === 1) {
+            const cur = cook.selected[cook.cutIndex];
+            cookStepBadgeEl.textContent = `② まな板で切る (${cook.cutIndex + 1}/3)`;
+            cookMsgTextEl.textContent = `『${cur.name}』を トントン タップして 切ろう！`;
+          } else if (cook.step === 2) {
+            cookStepBadgeEl.textContent = "③ おなべに入れる";
+            cookMsgTextEl.textContent = "切った ぐざいを ひっぱって おなべに 入れよう！";
+          } else if (cook.step === 3) {
+            cookStepBadgeEl.textContent = "④ コンロの火をつける";
+            cookMsgTextEl.textContent = "コンロの つまみを ぐるっと 回して 火をつけよう！";
+          } else if (cook.step === 4) {
+            cookStepBadgeEl.textContent = "⑤ おたまで混ぜる";
+            cookMsgTextEl.textContent = "おたまを ぐるぐる 回して おいしく 混ぜよう！";
+          } else if (cook.step === 5) {
+            cookStepBadgeEl.textContent = "⑥ おさらへ盛り付け";
+            cookMsgTextEl.textContent = "おなべから スープを すくって うつわへ 入れよう！";
+          }
+        }
+      }
+
+      startCutBtn.addEventListener("click", () => {
+        if (cook.selected.length < 3) return;
+        cook.selected.forEach(p => {
+          state.stock[p.id] = Math.max(0, (state.stock[p.id] || 0) - 1);
+        });
+        saveInventory();
+
+        ensureAudio();
+        sfxStepComplete();
+        cook.step = 1;
+        cook.cutIndex = 0;
+        cook.cutProgress = 0;
+        cook.soupColor = cook.selected[0].soupHue;
+        updateCookUI();
+      });
+
+      openCookBtn.addEventListener("click", () => {
+        ensureAudio();
+        cook.active = true;
+        cookOverlay.classList.remove("hidden");
+        resizeCookCanvas();
+        resetCookingSession();
+      });
+
+      closeCookBtn.addEventListener("click", () => {
+        cook.active = false;
+        cookOverlay.classList.add("hidden");
+        cookResultModal.classList.add("hidden");
+      });
+
+      cookAgainBtn.addEventListener("click", () => {
+        resetCookingSession();
+      });
+
+      backGardenBtn.addEventListener("click", () => {
+        cook.active = false;
+        cookOverlay.classList.add("hidden");
+        cookResultModal.classList.add("hidden");
+      });
+
+      // お料理キャンバス操作
+      function getCookLayout() {
+        const w = cookCanvas.clientWidth;
+        const h = cookCanvas.clientHeight;
+        return {
+          w,
+          h,
+          cx: w * 0.5,
+          boardY: h * 0.52,
+          potX: w * 0.5,
+          potY: h * 0.48,
+          knobX: w * 0.5,
+          knobY: h * 0.80,
+          bowlX: w * 0.5,
+          bowlY: h * 0.78
+        };
+      }
+
+      function handleCookDown(e) {
+        if (!cook.active) return;
+        ensureAudio();
+        const rect = cookCanvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const L = getCookLayout();
+
+        if (cook.step === 0) {
+          for (let i = 0; i < cook.selected.length; i++) {
+            const ix = L.w * (0.28 + i * 0.22);
+            const iy = L.h * 0.48;
+            if (Math.hypot(px - ix, py - iy) < 46) {
+              cook.selected.splice(i, 1);
+              sfxBoing();
+              renderIngredientTray();
+              updateCookUI();
+              return;
+            }
+          }
+        } else if (cook.step === 1) {
+          if (Math.hypot(px - L.cx, py - L.boardY) < 130) {
+            cook.cutProgress += 20;
+            cook.knifeBounce = 14;
+            sfxChop();
+            const cur = cook.selected[cook.cutIndex];
+            spawnParticlesList(cook.particles, L.cx + (Math.random() - 0.5) * 40, L.boardY, [cur.icon, "✨"], 4);
+
+            if (cook.cutProgress >= 100) {
+              cook.cutIndex += 1;
+              cook.cutProgress = 0;
+              sfxStepComplete();
+              if (cook.cutIndex >= 3) {
+                cook.step = 2;
+              }
+              updateCookUI();
+            }
+          }
+        } else if (cook.step === 2) {
+          for (let i = 0; i < 3; i++) {
+            if (cook.potAdded[i]) continue;
+            const ix = L.w * (0.24 + i * 0.26);
+            const iy = L.h * 0.78;
+            if (Math.hypot(px - ix, py - iy) < 55) {
+              cook.draggingIngIdx = i;
+              cook.dragPos = { x: px, y: py };
+              sfxBoing();
+              break;
+            }
+          }
+        } else if (cook.step === 3) {
+          if (Math.hypot(px - L.knobX, py - L.knobY) < 85) {
+            cook.draggingLadle = true;
+          }
+        } else if (cook.step === 4) {
+          if (Math.hypot(px - L.potX, py - L.potY) < 135) {
+            cook.draggingLadle = true;
+            cook.ladlePos = { x: px, y: py };
+            cook.lastAngle = Math.atan2(py - L.potY, px - L.potX);
+          }
+        } else if (cook.step === 5) {
+          if (Math.hypot(px - L.potX, py - (L.potY - 30)) < 115) {
+            cook.draggingLadle = true;
+            cook.ladleHasSoup = true;
+            cook.ladlePos = { x: px, y: py };
+            sfxPlop();
+          }
+        }
+      }
+
+      function handleCookMove(e) {
+        if (!cook.active) return;
+        const rect = cookCanvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const L = getCookLayout();
+
+        if (cook.step === 2 && cook.draggingIngIdx !== -1) {
+          cook.dragPos = { x: px, y: py };
+          if (Math.hypot(px - L.potX, py - (L.potY - 45)) < 95) {
+            const idx = cook.draggingIngIdx;
+            cook.potAdded[idx] = true;
+            cook.draggingIngIdx = -1;
+            sfxPlop();
+            const item = cook.selected[idx];
+            spawnParticlesList(cook.particles, L.potX, L.potY - 40, [item.icon, "💦", "✨"], 12);
+
+            if (cook.potAdded.every(Boolean)) {
+              cook.step = 3;
+              sfxStepComplete();
+              updateCookUI();
+            }
+          }
+        } else if (cook.step === 3 && cook.draggingLadle) {
+          const dist = Math.hypot(px - L.knobX, py - L.knobY);
+          if (dist < 120) {
+            cook.stovePower = Math.min(100, cook.stovePower + 2.4);
+            sfxTick(2);
+            if (cook.stovePower >= 100) {
+              cook.draggingLadle = false;
+              cook.step = 4;
+              cook.ladlePos = { x: L.potX, y: L.potY - 40 };
+              sfxIgnite();
+              spawnParticlesList(cook.particles, L.potX, L.potY + 45, ["🔥", "✨"], 14);
+              updateCookUI();
+            }
+          }
+        } else if (cook.step === 4 && cook.draggingLadle) {
+          cook.ladlePos = { x: px, y: py };
+          const ang = Math.atan2(py - L.potY, px - L.potX);
+          if (cook.lastAngle !== null) {
+            let diff = Math.abs(ang - cook.lastAngle);
+            if (diff > Math.PI) diff = Math.PI * 2 - diff;
+            if (diff > 0.04 && diff < 1.2) {
+              cook.stirProgress = Math.min(100, cook.stirProgress + diff * 11.5);
+              sfxTick(1);
+              if (Math.random() < 0.35) {
+                spawnParticlesList(cook.particles, L.potX + (Math.random() - 0.5) * 70, L.potY - 45, ["♨️", "✨"], 1);
+              }
+              if (cook.stirProgress >= 100) {
+                cook.draggingLadle = false;
+                cook.step = 5;
+                cook.serveProgress = 0;
+                cook.ladlePos = { x: L.potX, y: L.potY - 35 };
+                sfxStepComplete();
+                updateCookUI();
+              }
+            }
+          }
+          cook.lastAngle = ang;
+        } else if (cook.step === 5 && cook.draggingLadle) {
+          cook.ladlePos = { x: px, y: py };
+          if (cook.ladleHasSoup && Math.hypot(px - L.bowlX, py - L.bowlY) < 85) {
+            cook.ladleHasSoup = false;
+            cook.serveProgress = Math.min(100, cook.serveProgress + 34);
+            sfxPlop();
+            spawnParticlesList(cook.particles, L.bowlX, L.bowlY - 15, ["🍲", "✨", "💖"], 10);
+
+            if (cook.serveProgress >= 100) {
+              cook.draggingLadle = false;
+              finishSoupAndEvaluate();
+            }
+          }
+        }
+      }
+
+      function handleCookUp() {
+        cook.draggingIngIdx = -1;
+        cook.draggingLadle = false;
+        cook.lastAngle = null;
+      }
+
+      // 味の評価ロジック
+      function finishSoupAndEvaluate() {
+        sfxHarvestFanfare();
+        const [a, b, c] = cook.selected;
+        const totalSweet = a.sweet + b.sweet + c.sweet;
+        const totalUmami = a.umami + b.umami + c.umami;
+        const totalAroma = a.aroma + b.aroma + c.aroma;
+        const uniqueCount = new Set([a.id, b.id, c.id]).size;
+
+        let stars = "⭐⭐⭐⭐";
+        if (uniqueCount === 3 && (totalUmami >= 9 || totalSweet >= 12 || totalAroma >= 12)) {
+          stars = "⭐⭐⭐⭐⭐";
+        } else if (uniqueCount === 1) {
+          stars = "⭐⭐⭐";
+        }
+
+        const hasFruit = [a, b, c].some(x => x.cat === "fruit");
+        const hasFlower = [a, b, c].some(x => x.cat === "flower");
+        const allVeggie = [a, b, c].every(x => x.cat === "veggie");
+
+        let soupTitle = `${a.name}と${b.name}の特製スープ`;
+        let comment = "";
+
+        if (hasFlower) {
+          soupTitle = `おはなかおる「${a.name}のゆめいろスープ」`;
+          comment = `ふわっと いいかおり！『${a.name}』『${b.name}』『${c.name}』が キラキラ とけあって、おとぎの国の あじがするよ！`;
+        } else if (hasFruit && !allVeggie) {
+          soupTitle = `フルーティー「${a.name}のあま〜いポタージュ」`;
+          comment = `あまみ たっぷり！『${a.name}』と『${b.name}』の やさしい あまさで、こどもも おかわり したくなる あじだね！`;
+        } else if (totalUmami >= 11) {
+          soupTitle = `シェフ絶賛！「うまみたっぷり黄金スープ」`;
+          comment = `おおっ！『${a.name}』『${b.name}』『${c.name}』の だしが しっかり 出ていて、レストランみたいに 深い あじわい！`;
+        } else if (totalSweet >= 11) {
+          soupTitle = `とろとろ「ほっこりあまみ野菜スープ」`;
+          comment = `じっくり 混ぜたから とろっとろ！『${a.name}』と『${b.name}』の しぜんな あまさが ぎゅっと つまってるよ！`;
+        } else {
+          soupTitle = `げんきいっぱい「${a.name}のニコニコスープ」`;
+          comment = `トントン上手に 切れたね！『${a.name}』『${b.name}』『${c.name}』が 仲良く 混ざって とっても おいしいよ！`;
+        }
+
+        resultSoupIconEl.textContent = "🍲";
+        resultStarsEl.textContent = stars;
+        resultSoupNameEl.textContent = soupTitle;
+        resultCommentEl.textContent = comment;
+        cookResultModal.classList.remove("hidden");
+      }
+
+      // ================= 描画ループ =================
+      function resizeCanvasPair(cvs, context) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = cvs.clientWidth;
+        const h = cvs.clientHeight;
+        if (w > 0 && h > 0 && (cvs.width !== Math.floor(w * dpr) || cvs.height !== Math.floor(h * dpr))) {
+          cvs.width = Math.floor(w * dpr);
+          cvs.height = Math.floor(h * dpr);
+        }
+        context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function resizeCookCanvas() {
+        resizeCanvasPair(cookCanvas, cctx);
+      }
+
+      function drawParticlesGeneric(context, list) {
+        for (let i = list.length - 1; i >= 0; i--) {
+          const p = list[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            list.splice(i, 1);
+            continue;
+          }
+          context.save();
+          context.globalAlpha = Math.max(0, p.life);
+          if (typeof p.item === "string" && p.item.startsWith("#")) {
+            context.fillStyle = p.item;
+            context.beginPath();
+            context.arc(p.x, p.y, p.size * 0.35, 0, Math.PI * 2);
+            context.fill();
+          } else {
+            context.font = `${Math.round(p.size)}px sans-serif`;
+            context.textAlign = "center";
+            context.textBaseline = "middle";
+            context.fillText(p.item, p.x, p.y);
+          }
+          context.restore();
+        }
+      }
+
+      function renderGarden(tick) {
+        resizeCanvasPair(canvas, ctx);
+        const L = getLayout();
+        if (state.bounceTimer > 0) state.bounceTimer -= 1;
+        if (state.sfxCooldown > 0) state.sfxCooldown -= 1;
+
+        state.clouds.forEach(c => {
+          c.x += c.speed * 0.15;
+          if (c.x > 1.15) c.x = -0.15;
+        });
+
+        ctx.clearRect(0, 0, L.w, L.h);
+
+        state.clouds.forEach(c => {
+          const cx = c.x * L.w;
+          const cy = c.y * L.h;
+          const r = c.r;
+          ctx.save();
+          ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.arc(cx + r * 0.85, cy + r * 0.1, r * 0.78, 0, Math.PI * 2);
+          ctx.arc(cx - r * 0.85, cy + r * 0.15, r * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        state.butterflies.forEach(b => {
+          const bx = (b.x + Math.sin(tick * 0.015 + b.phase) * 0.08) * L.w;
+          const by = (b.y + Math.cos(tick * 0.025 + b.phase) * 0.04) * L.h;
+          const flap = Math.sin(tick * 0.25 + b.phase) * 0.6 + 0.4;
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.ellipse(-7 * flap, 0, 8 * Math.max(0.25, flap), 6, -0.3, 0, Math.PI * 2);
+          ctx.ellipse(7 * flap, 0, 8 * Math.max(0.25, flap), 6, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        const moundW = Math.min(L.w * 0.46, 250);
+        ctx.save();
+        ctx.fillStyle = "#9c6644";
+        ctx.beginPath();
+        ctx.ellipse(L.cx, L.groundY + 10, moundW * 0.56, 30, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#7f4f24";
+        ctx.beginPath();
+        ctx.ellipse(L.cx, L.groundY + 5, moundW * 0.45, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const ringColors = ["#40c057", "#228be6", "#f59f00", "#fa5252"];
+        if (state.stage <= 3 && state.progress > 0 && state.progress < 100) {
+          const ringY = state.stage === 0 ? L.groundY - 25 : L.groundY - 95;
+          ctx.save();
+          ctx.lineWidth = 10;
+          ctx.lineCap = "round";
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+          ctx.beginPath();
+          ctx.arc(L.cx, ringY, 68, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = ringColors[state.stage];
+          ctx.beginPath();
+          ctx.arc(L.cx, ringY, 68, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (state.progress / 100)));
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (state.stage !== 4) {
+          const bounce = state.bounceTimer > 0
+            ? Math.sin((state.bounceTimer / 30) * Math.PI * 3) * (state.bounceTimer * 0.35)
+            : Math.sin(tick * 0.05) * 3;
+          const pullX = state.stage === 3 ? state.harvestPullOffset.x : 0;
+          const pullY = state.stage === 3 ? state.harvestPullOffset.y : 0;
+
+          ctx.save();
+          ctx.translate(L.cx + pullX, L.groundY - bounce + pullY);
+          const plant = state.currentPlant || PLANTS[0];
+          const growthRatio = state.progress / 100;
+
+          if (state.stage === 0) {
+            ctx.fillStyle = "#74b816";
+            ctx.beginPath();
+            ctx.ellipse(-10, -4, 10, 5, -0.35, 0, Math.PI * 2);
+            ctx.ellipse(10, -4, 10, 5, 0.35, 0, Math.PI * 2);
+            ctx.fill();
+            if (growthRatio > 0.2) {
+              ctx.strokeStyle = "#51cf66";
+              ctx.lineWidth = 6;
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(0, -24 * growthRatio);
+              ctx.stroke();
+            }
+          } else if (state.stage === 1) {
+            const stemH = 34 + 42 * growthRatio;
+            ctx.strokeStyle = "#40c057";
+            ctx.lineWidth = 8 + 3 * growthRatio;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -stemH);
+            ctx.stroke();
+            const leafSize = 18 + 8 * growthRatio;
+            ctx.fillStyle = "#51cf66";
+            ctx.beginPath();
+            ctx.ellipse(-leafSize, -stemH * 0.65, leafSize, leafSize * 0.52, -0.4, 0, Math.PI * 2);
+            ctx.ellipse(leafSize, -stemH * 0.8, leafSize, leafSize * 0.52, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (state.stage === 2) {
+            const stemH = 76 + 22 * growthRatio;
+            ctx.strokeStyle = "#2f9e44";
+            ctx.lineWidth = 12;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -stemH);
+            ctx.stroke();
+            ctx.fillStyle = "#40c057";
+            ctx.beginPath();
+            ctx.ellipse(-30, -48, 25, 13, -0.5, 0, Math.PI * 2);
+            ctx.ellipse(30, -58, 25, 13, 0.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = plant.color;
+            ctx.beginPath();
+            ctx.arc(0, -stemH - 8, 24 + 18 * growthRatio, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (state.stage === 3) {
+            ctx.strokeStyle = "#2b8a3e";
+            ctx.lineWidth = 13;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -96);
+            ctx.stroke();
+            ctx.fillStyle = plant.leaf;
+            ctx.beginPath();
+            ctx.ellipse(-36, -54, 28, 14, -0.45, 0, Math.PI * 2);
+            ctx.ellipse(36, -66, 28, 14, 0.45, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "rgba(255, 243, 191, 0.78)";
+            ctx.beginPath();
+            ctx.arc(0, -108, 64, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = "84px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(plant.icon, 0, -106);
+          }
+          ctx.restore();
+        }
+
+        const tx = state.toolPos.x;
+        const ty = state.toolPos.y;
+        const idleBob = state.draggingTool ? 0 : Math.sin(tick * 0.08) * 6;
+
+        if (!state.draggingTool && state.stage <= 2) {
+          const targetY = state.stage === 0 ? L.groundY - 25 : L.groundY - 105;
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+          ctx.lineWidth = 5;
+          ctx.setLineDash([10, 10]);
+          ctx.lineDashOffset = -tick * 0.8;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty + idleBob);
+          ctx.lineTo(L.cx, targetY);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (state.stage === 0 || state.stage === 1) {
+          ctx.save();
+          ctx.translate(tx, ty + idleBob);
+          if (state.draggingTool) ctx.rotate(state.stage === 0 ? Math.sin(tick * 0.4) * 0.25 : -0.35);
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(0, 0, 44, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = state.stage === 0 ? "#40c057" : "#228be6";
+          ctx.stroke();
+          ctx.font = "44px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(state.stage === 0 ? "🌱" : "🚿", 0, -4);
+          ctx.font = "bold 13px sans-serif";
+          ctx.fillStyle = state.stage === 0 ? "#2b8a3e" : "#1864ab";
+          ctx.fillText(state.stage === 0 ? "たね" : "おみず", 0, 26);
+          ctx.restore();
+        } else if (state.stage === 2) {
+          const r = 42 * (state.draggingTool ? 1.15 : 1 + Math.sin(tick * 0.05) * 0.05);
+          ctx.save();
+          ctx.translate(tx, ty + idleBob);
+          if (state.draggingTool) {
+            ctx.fillStyle = "rgba(255, 224, 102, 0.35)";
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          for (let i = 0; i < 12; i++) {
+            ctx.save();
+            ctx.rotate((Math.PI * 2 * i) / 12 + tick * 0.02);
+            ctx.fillStyle = "#fcc419";
+            ctx.beginPath();
+            ctx.moveTo(r * 1.08, -6);
+            ctx.lineTo(r * 1.48, 0);
+            ctx.lineTo(r * 1.08, 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.fillStyle = "#ffd43b";
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#5c3c00";
+          ctx.beginPath();
+          ctx.arc(-12, -5, 4, 0, Math.PI * 2);
+          ctx.arc(12, -5, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#5c3c00";
+          ctx.lineWidth = 3.5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.arc(0, 3, 13, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+          ctx.restore();
+        } else if (state.stage === 3 && !state.draggingTool) {
+          ctx.save();
+          ctx.font = "36px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("⬆️", L.cx, L.groundY - 195 + Math.sin(tick * 0.12) * 8);
+          ctx.restore();
+        }
+
+        drawParticlesGeneric(ctx, state.particles);
+      }
+
+      function renderCooking(tick) {
+        if (!cook.active) return;
+        resizeCookCanvas();
+        const L = getCookLayout();
+        if (cook.knifeBounce > 0) cook.knifeBounce -= 1;
+
+        cctx.clearRect(0, 0, L.w, L.h);
+
+        if (cook.step === 0) {
+          cctx.save();
+          cctx.fillStyle = "#fff";
+          cctx.strokeStyle = "#ffc078";
+          cctx.lineWidth = 5;
+          cctx.beginPath();
+          cctx.ellipse(L.cx, L.h * 0.5, Math.min(L.w * 0.42, 190), 75, 0, 0, Math.PI * 2);
+          cctx.fill();
+          cctx.stroke();
+
+          for (let i = 0; i < 3; i++) {
+            const ix = L.w * (0.28 + i * 0.22);
+            const iy = L.h * 0.48;
+            const item = cook.selected[i];
+            cctx.beginPath();
+            cctx.arc(ix, iy, 36, 0, Math.PI * 2);
+            cctx.fillStyle = item ? "#fff9db" : "#f1f3f5";
+            cctx.fill();
+            cctx.strokeStyle = item ? "#fcc419" : "#dee2e6";
+            cctx.lineWidth = 3;
+            cctx.stroke();
+
+            if (item) {
+              cctx.font = "44px sans-serif";
+              cctx.textAlign = "center";
+              cctx.textBaseline = "middle";
+              cctx.fillText(item.icon, ix, iy);
+            } else {
+              cctx.font = "bold 20px sans-serif";
+              cctx.fillStyle = "#adb5bd";
+              cctx.textAlign = "center";
+              cctx.textBaseline = "middle";
+              cctx.fillText("？", ix, iy);
+            }
+          }
+          cctx.restore();
+        } else if (cook.step === 1) {
+          const bw = Math.min(L.w * 0.78, 320);
+          const bh = 160;
+          cctx.save();
+          cctx.fillStyle = "#f4d58d";
+          cctx.strokeStyle = "#bc8a5f";
+          cctx.lineWidth = 5;
+          cctx.beginPath();
+          cctx.roundRect(L.cx - bw / 2, L.boardY - bh / 2, bw, bh, 24);
+          cctx.fill();
+          cctx.stroke();
+
+          const cur = cook.selected[cook.cutIndex];
+          const split = (cook.cutProgress / 100) * 18;
+          cctx.font = "74px sans-serif";
+          cctx.textAlign = "center";
+          cctx.textBaseline = "middle";
+          cctx.fillText(cur.icon, L.cx - split * 0.4, L.boardY + 6);
+          if (cook.cutProgress > 20) {
+            cctx.font = "48px sans-serif";
+            cctx.fillText(cur.icon, L.cx + 28 + split * 0.5, L.boardY + 12);
+          }
+
+          const knifeY = L.boardY - 58 + (cook.knifeBounce > 0 ? Math.sin(cook.knifeBounce * 0.8) * 28 : Math.sin(tick * 0.1) * 5);
+          cctx.font = "54px sans-serif";
+          cctx.fillText("🔪", L.cx + 26, knifeY);
+
+          cctx.fillStyle = "#fff";
+          cctx.fillRect(L.cx - 80, L.boardY + 95, 160, 14);
+          cctx.fillStyle = "#ff922b";
+          cctx.fillRect(L.cx - 80, L.boardY + 95, 160 * (cook.cutProgress / 100), 14);
+          cctx.restore();
+        } else {
+          cctx.save();
+          cctx.fillStyle = "#dee2e6";
+          cctx.strokeStyle = "#868e96";
+          cctx.lineWidth = 4;
+          cctx.beginPath();
+          cctx.roundRect(L.potX - 135, L.potY + 42, 270, 36, 12);
+          cctx.fill();
+          cctx.stroke();
+
+          if (cook.step >= 3 && (cook.stovePower > 0 || cook.step >= 4)) {
+            const flameScale = cook.step >= 4 ? 1 + Math.sin(tick * 0.3) * 0.12 : cook.stovePower / 100;
+            cctx.font = `${Math.round(34 * Math.max(0.4, flameScale))}px sans-serif`;
+            cctx.textAlign = "center";
+            cctx.textBaseline = "middle";
+            for (let f = -1; f <= 1; f++) {
+              cctx.fillText("🔥", L.potX + f * 38, L.potY + 42);
+            }
+          }
+
+          cctx.fillStyle = "#495057";
+          cctx.beginPath();
+          cctx.roundRect(L.potX - 105, L.potY - 55, 210, 100, [10, 10, 38, 38]);
+          cctx.fill();
+
+          cctx.strokeStyle = "#343a40";
+          cctx.lineWidth = 9;
+          cctx.beginPath();
+          cctx.arc(L.potX - 108, L.potY - 25, 18, Math.PI * 0.5, Math.PI * 1.5);
+          cctx.stroke();
+          cctx.beginPath();
+          cctx.arc(L.potX + 108, L.potY - 25, 18, -Math.PI * 0.5, Math.PI * 0.5);
+          cctx.stroke();
+
+          cctx.fillStyle = cook.step >= 4 ? cook.soupColor : "#74c0fc";
+          cctx.beginPath();
+          cctx.ellipse(L.potX, L.potY - 52, 96, 22, 0, 0, Math.PI * 2);
+          cctx.fill();
+
+          for (let i = 0; i < 3; i++) {
+            if (cook.potAdded[i]) {
+              const wobble = cook.step >= 4 ? Math.sin(tick * 0.15 + i * 2) * 8 : 0;
+              cctx.font = "34px sans-serif";
+              cctx.textAlign = "center";
+              cctx.textBaseline = "middle";
+              cctx.fillText(cook.selected[i].icon, L.potX + (i - 1) * 42 + wobble, L.potY - 52);
+            }
+          }
+          cctx.restore();
+
+          if (cook.step === 2) {
+            for (let i = 0; i < 3; i++) {
+              if (cook.potAdded[i]) continue;
+              const isDrag = cook.draggingIngIdx === i;
+              const ix = isDrag ? cook.dragPos.x : L.w * (0.24 + i * 0.26);
+              const iy = isDrag ? cook.dragPos.y : L.h * 0.78;
+
+              cctx.save();
+              cctx.fillStyle = "#fff";
+              cctx.strokeStyle = "#ff922b";
+              cctx.lineWidth = 4;
+              cctx.beginPath();
+              cctx.arc(ix, iy, 38, 0, Math.PI * 2);
+              cctx.fill();
+              cctx.stroke();
+              cctx.font = "42px sans-serif";
+              cctx.textAlign = "center";
+              cctx.textBaseline = "middle";
+              cctx.fillText(cook.selected[i].icon, ix, iy);
+              cctx.restore();
+            }
+          }
+
+          if (cook.step === 3) {
+            cctx.save();
+            cctx.translate(L.knobX, L.knobY);
+            cctx.fillStyle = "#fff";
+            cctx.strokeStyle = "#f03e3e";
+            cctx.lineWidth = 6;
+            cctx.beginPath();
+            cctx.arc(0, 0, 48, 0, Math.PI * 2);
+            cctx.fill();
+            cctx.stroke();
+
+            cctx.rotate((cook.stovePower / 100) * Math.PI * 1.5);
+            cctx.fillStyle = "#f03e3e";
+            cctx.beginPath();
+            cctx.roundRect(-8, -40, 16, 80, 8);
+            cctx.fill();
+            cctx.restore();
+
+            cctx.save();
+            cctx.font = "bold 16px sans-serif";
+            cctx.fillStyle = "#c92a2a";
+            cctx.textAlign = "center";
+            cctx.fillText(`🔥 かりょく：${Math.round(cook.stovePower)}%`, L.knobX, L.knobY + 70);
+            cctx.restore();
+          }
+
+          if (cook.step === 4) {
+            const lx = cook.draggingLadle ? cook.ladlePos.x : L.potX + Math.cos(tick * 0.08) * 28;
+            const ly = cook.draggingLadle ? cook.ladlePos.y : L.potY - 55 + Math.sin(tick * 0.08) * 10;
+
+            cctx.save();
+            cctx.font = "54px sans-serif";
+            cctx.textAlign = "center";
+            cctx.textBaseline = "middle";
+            cctx.fillText("🥄", lx, ly);
+
+            cctx.fillStyle = "#fff";
+            cctx.fillRect(L.potX - 90, L.potY + 95, 180, 16);
+            cctx.fillStyle = "#f76707";
+            cctx.fillRect(L.potX - 90, L.potY + 95, 180 * (cook.stirProgress / 100), 16);
+            cctx.restore();
+          }
+
+          if (cook.step === 5) {
+            cctx.save();
+            cctx.fillStyle = "#fff";
+            cctx.strokeStyle = "#ff8787";
+            cctx.lineWidth = 5;
+            cctx.beginPath();
+            cctx.arc(L.bowlX, L.bowlY - 10, 62, 0, Math.PI, false);
+            cctx.closePath();
+            cctx.fill();
+            cctx.stroke();
+
+            if (cook.serveProgress > 0) {
+              cctx.fillStyle = cook.soupColor;
+              cctx.beginPath();
+              cctx.ellipse(L.bowlX, L.bowlY - 10, 54 * Math.min(1, cook.serveProgress / 60), 14, 0, 0, Math.PI * 2);
+              cctx.fill();
+            }
+
+            const lx = cook.draggingLadle ? cook.ladlePos.x : L.potX;
+            const ly = cook.draggingLadle ? cook.ladlePos.y : L.potY - 55 + Math.sin(tick * 0.1) * 6;
+            cctx.font = "54px sans-serif";
+            cctx.textAlign = "center";
+            cctx.textBaseline = "middle";
+            cctx.fillText("🥄", lx, ly);
+            if (cook.ladleHasSoup) {
+              cctx.font = "28px sans-serif";
+              cctx.fillText("🍲", lx - 14, ly + 12);
+            }
+            cctx.restore();
+          }
+        }
+
+        drawParticlesGeneric(cctx, cook.particles);
+      }
+
+      let tick = 0;
+      function mainLoop() {
+        tick += 1;
+        if (!cook.active) {
+          renderGarden(tick);
+        } else {
+          renderCooking(tick);
+        }
+        requestAnimationFrame(mainLoop);
+      }
+
+      // 50種類ずかん描画（てもち在庫数＆累計収穫数を表示）
+      function renderZukan() {
+        const unlocked = getUnlockedCount();
+        modalZukanTitleEl.textContent = `📖 50しゅるい ずかん（${unlocked}/50）`;
+        zukanListEl.innerHTML = "";
+
+        const list = state.currentFilter === "all"
+          ? PLANTS
+          : PLANTS.filter(p => p.cat === state.currentFilter);
+
+        list.forEach(p => {
+          const total = state.zukanTotal[p.id] || 0;
+          const stockCnt = state.stock[p.id] || 0;
+          const isUnlocked = total > 0;
+          const card = document.createElement("div");
+          card.className = `zukan-item ${isUnlocked ? "" : "locked"}`;
+          card.innerHTML = `
+            <div class="zukan-num">No.${String(p.id).padStart(2, "0")}</div>
+            <div class="zukan-icon">${isUnlocked ? p.icon : "❓"}</div>
+            <div class="zukan-name">${isUnlocked ? p.name : "？？？"}</div>
+            <div class="zukan-count">${isUnlocked ? `てもち ${stockCnt}こ (計${total})` : "まだだよ"}</div>
+          `;
+          zukanListEl.appendChild(card);
+        });
+      }
+
+      // iOS Safari でのスクロール・ピンチ抑止（モーダル内スクロールは許可）
+      document.addEventListener("touchmove", e => {
+        if (e.target.closest(".zukan-grid, .help-body, .ingredient-scroll, .filter-tabs")) {
+          return;
+        }
+        if (e.touches.length > 1) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      // イベント登録
+      canvas.addEventListener("pointerdown", handleGardenDown);
+      window.addEventListener("pointermove", e => {
+        handleGardenMove(e);
+        handleCookMove(e);
+      });
+      window.addEventListener("pointerup", () => {
+        handleGardenUp();
+        handleCookUp();
+      });
+      window.addEventListener("pointercancel", () => {
+        handleGardenUp();
+        handleCookUp();
+      });
+
+      cookCanvas.addEventListener("pointerdown", handleCookDown);
+
+      soundBtn.addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        if (state.soundOn) {
+          ensureAudio();
+          sfxBoing();
+        }
+        syncUI();
+      });
+
+      zukanBtn.addEventListener("click", () => {
+        renderZukan();
+        zukanModal.classList.remove("hidden");
+      });
+
+      closeZukanBtn.addEventListener("click", () => {
+        zukanModal.classList.add("hidden");
+      });
+
+      zukanModal.addEventListener("click", e => {
+        if (e.target === zukanModal) zukanModal.classList.add("hidden");
+      });
+
+      openHelpBtn.addEventListener("click", () => openHelp("garden"));
+      cookHelpBtn.addEventListener("click", () => openHelp("cook"));
+
+      closeHelpBtn.addEventListener("click", () => {
+        helpModal.classList.add("hidden");
+      });
+
+      helpModal.addEventListener("click", e => {
+        if (e.target === helpModal) helpModal.classList.add("hidden");
+      });
+
+      helpTabsEl.addEventListener("click", e => {
+        const btn = e.target.closest(".tab-btn");
+        if (!btn) return;
+        state.currentHelpTab = btn.dataset.help;
+        helpTabsEl.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderHelp();
+      });
+
+      filterTabsEl.addEventListener("click", e => {
+        const btn = e.target.closest(".tab-btn");
+        if (!btn) return;
+        state.currentFilter = btn.dataset.cat;
+        filterTabsEl.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderZukan();
+      });
+
+      window.addEventListener("resize", () => {
+        if (!cook.active) {
+          resizeCanvasPair(canvas, ctx);
+          if (!state.draggingTool) resetToolPosition();
+        } else {
+          resizeCookCanvas();
+        }
+      });
+
+      resizeCanvasPair(canvas, ctx);
+      restoreGardenState();
+      mainLoop();
+    })();
+  </script>
+</body>
+</html>
